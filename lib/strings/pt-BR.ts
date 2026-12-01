@@ -137,8 +137,6 @@ export const strings = {
     scenesNav: "Lugares do caso",
     currentScene: "lugar atual",
     sceneSources: (found: number, total: number) => `${found} de ${total} fontes deste lugar no caderno`,
-    showAreas: "Mostrar o que dá para examinar",
-    hideAreas: "Esconder marcações",
     sceneRegion: (name: string) => `Cena: ${name}. Use Tab para percorrer os objetos.`,
     panHint: "Arraste para os lados para ver o lugar inteiro.",
     objectList: "Lista do que dá para examinar",
