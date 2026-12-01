@@ -26,7 +26,6 @@ export function SceneView({ caseData, sceneId }: Props) {
   const [progress, update] = useProgress(caseData.slug);
   const hydrated = useHydrated();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [showAreas, setShowAreas] = useState(false);
   const stageRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const titleId = useId();
@@ -170,7 +169,6 @@ export function SceneView({ caseData, sceneId }: Props) {
                 const r = e.currentTarget.getBoundingClientRect();
                 aimLight(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
               }}
-              data-areas={showAreas || undefined}
               data-lit={(hydrated && remaining === 0) || undefined}
               className="scene-stage relative mx-auto aspect-[16/10] min-w-[44rem] md:min-w-0"
             >
@@ -246,9 +244,6 @@ export function SceneView({ caseData, sceneId }: Props) {
               <Link href={`/casos/${caseData.slug}/linha-do-tempo`} className="px-btn px-btn-paper text-base">
                 {strings.timeline.title}
               </Link>
-              <button type="button" aria-pressed={showAreas} onClick={() => setShowAreas((v) => !v)} className="px-btn px-btn-paper text-base">
-                {showAreas ? t.hideAreas : t.showAreas}
-              </button>
             </div>
           </aside>
         </div>
