@@ -20,9 +20,9 @@ const LETTERS = ["A", "B", "C", "D", "E"];
 
 /**
  * Veredito (DECISOES.md, D21), igual ao mockup aprovado: parte 1, a época (blocos A a E);
- * parte 2, a ordem (pegar a pista na bandeja e prender no barbante). "Conferir ordem" fecha o
- * caso: o carimbo mostra quantas estão no lugar e a tela segue para o resultado.
- * Pistas que ficam na bandeja contam como "fora da história".
+ * parte 2, a ordem (pegar a fonte na bandeja e prender no barbante). "Fechar o caso" pede uma
+ * confirmação e só então envia: o carimbo mostra quantas estão certas e a tela segue para o resultado.
+ * Fontes que ficam na bandeja contam como "fora da história".
  */
 export function ResolutionView({ caseData }: { caseData: PublicCase }) {
   const [progress, update] = useProgress(caseData.slug);
@@ -35,6 +35,7 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
   const [lane, setLane] = useState<(string | null)[] | null>(null);
   const [tally, setTally] = useState<{ inPlace: number; total: number } | null>(null);
   const [notice, setNotice] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const blocks = useRef<(HTMLButtonElement | null)[]>([]);
   const state = game.state;
   if (!hydrated || !state) return <Loading dark />;
@@ -68,6 +69,7 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
 
   // Grava a ordem no progresso, para a linha do tempo e as próximas visitas.
   function commit(next: (string | null)[]) {
+    setConfirming(false);
     setLane(next);
     update((p) => ({
       ...p,
@@ -96,6 +98,7 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
   }
 
   function check() {
+    setConfirming(false);
     if (selected === null) return setStep("epoch");
     startTransition(async () => {
       try {
@@ -252,7 +255,7 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
                     tally.inPlace === tally.total ? "text-[#23774a]" : "text-stamp"
                   }`}
                 >
-                  {strings.check.tally(tally.inPlace, tally.total)}
+                  {t.tally(tally.inPlace, tally.total)}
                 </p>
               )}
             </div>
@@ -261,22 +264,44 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
               <div className="flex flex-wrap items-center gap-4">
                 <h2 className="font-title text-3xl text-stamp">{t.trayTitle}</h2>
                 <p aria-live="polite" className="min-w-48 flex-1 font-semibold text-paper-5">
-                  {held ? t.holding(evidence(held).title) : placedCount >= caseData.minCardsToResolve ? t.readyToCheck : t.pickHint}
+                  {held ? t.holding(evidence(held).title) : placedCount >= caseData.minCardsToResolve ? t.readyToCheck : t.pickHint(caseData.minCardsToResolve)}
                 </p>
                 <Button
                   variant="secondary"
                   className="text-base"
                   onClick={() => {
                     setHeld(null);
+                    setConfirming(false);
                     commit(Array(slotsCount).fill(null));
                   }}
                 >
                   {t.restart}
                 </Button>
-                <Button className="px-btn-call text-2xl" disabled={pending || Boolean(tally) || placedCount < caseData.minCardsToResolve} onClick={check}>
-                  {pending ? t.sending : t.checkOrder}
-                </Button>
+                {!confirming && (
+                  <Button
+                    className="px-btn-call text-2xl"
+                    disabled={pending || Boolean(tally) || placedCount < caseData.minCardsToResolve}
+                    onClick={() => (selected === null ? setStep("epoch") : setConfirming(true))}
+                  >
+                    {pending ? t.sending : t.checkOrder}
+                  </Button>
+                )}
               </div>
+              {confirming && (
+                <div role="alertdialog" aria-labelledby="fechar-caso" className="flex flex-col items-start gap-3 bg-paper-1 p-4 px-frame-flat [--px:2px]">
+                  <p id="fechar-caso" className="font-semibold">
+                    {t.confirm}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button className="px-btn-call text-xl" onClick={check}>
+                      {t.yes}
+                    </Button>
+                    <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>
+                      {t.no}
+                    </Button>
+                  </div>
+                </div>
+              )}
               <p className="text-sm text-paper-5">{t.outsideHint}</p>
               <ul className="grid min-h-16 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                 {tray.map((id) => {
@@ -306,7 +331,12 @@ export function ResolutionView({ caseData }: { caseData: PublicCase }) {
                 )}
               </ul>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" onClick={() => setStep("epoch")} className="px-btn px-btn-paper text-base">
+                <button type="button" onClick={() => {
+                    setConfirming(false);
+                    setStep("epoch");
+                  }}
+                  className="px-btn px-btn-paper text-base"
+                >
                   {t.changeEpoch(selected === null ? "?" : LETTERS[selected])}
                 </button>
                 <Link href={`/casos/${caseData.slug}/linha-do-tempo`} className="font-semibold text-carbon underline underline-offset-4">
